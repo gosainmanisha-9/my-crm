@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int        @id @default(autoincrement())
+  name       String
+  email      String     @unique
+  password   String
+  role       String     @default("EMPLOYEE") // "ADMIN", "MANAGER", "EMPLOYEE"
+  department String?    // "Sales", "Support", "Marketing", "Executive"
+  phone      String?
+  avatar     String?    @db.LongText
+  status     String     @default("ACTIVE")   // "ACTIVE", "INACTIVE", "ON_LEAVE"
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  customers  Customer[]
+  leads      Lead[]
+  tasks      Task[]
+  deals      Deal[]
+  activities Activity[]
+}
+
+model Customer {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String?
+  phone        String?
+  company      String?
+  status       String     @default("ACTIVE") // "NEW", "ACTIVE", "INACTIVE", "CHURNED"
+  industry     String?
+  address      String?
+  city         String?
+  notes        String?    @db.Text
+  totalValue   Float      @default(0)
+  assignedToId Int?
+  assignedTo   User?      @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  
+  deals        Deal[]
+  tasks        Task[]
+  activities   Activity[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Lead {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String?
+  phone        String?
+  company      String?
+  source       String     @default("Website") // "Website", "Facebook", "LinkedIn", "Referral", "Email Campaign", "Event", "Other"
+  status       String     @default("NEW")     // "NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "LOST", "CONVERTED"
+  value        Float      @default(0)
+  notes        String?    @db.Text
+  assignedToId Int?
+  assignedTo   User?      @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  
+  deals        Deal[]
+  tasks        Task[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Deal {
+  id                Int       @id @default(autoincrement())
+  title             String
+  value             Float     @default(0)
+  stage             String    @default("PROSPECT") // "PROSPECT", "QUALIFIED", "PROPOSAL", "NEGOTIATION", "WON", "LOST"
+  probability       Int       @default(20)
+  expectedCloseDate DateTime?
+  customerId        Int?
+  customer          Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  leadId            Int?
+  lead              Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedToId      Int?
+  assignedTo        User?     @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  notes             String?   @db.Text
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Task {
+  id           Int       @id @default(autoincrement())
+  title        String
+  description  String?   @db.Text
+  status       String    @default("PENDING") // "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"
+  priority     String    @default("MEDIUM")  // "LOW", "MEDIUM", "HIGH", "URGENT"
+  dueDate      DateTime?
+  assignedToId Int?
+  assignedTo   User?     @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  customerId   Int?
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  leadId       Int?
+  lead         Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Activity {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String    @db.Text
+  type        String    @default("NOTE") // "NOTE", "CALL", "EMAIL", "MEETING", "STATUS_CHANGE", "DEAL_WON", "TASK_COMPLETED"
+  userId      Int?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerId  Int?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model CompanySetting {
+  id          Int      @id @default(autoincrement())
+  companyName String   @default("MyCRM Enterprise")
+  email       String   @default("contact@mycrm.com")
+  phone       String   @default("+91 98765 43210")
+  address     String   @default("Nariman Point, Mumbai, MH, India")
+  currency    String   @default("₹")
+  timezone    String   @default("Asia/Kolkata")
+  updatedAt   DateTime @updatedAt
+}
